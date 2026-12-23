@@ -34,3 +34,4 @@ export function filterVehicles(vehicles: Vehicle[], filters: CatalogFilters) {
 export function pageHead(title: string, description: string, image?: string) {
   return { meta: [{ title: `${title} | Fancar Fiat` }, { name: 'description', content: description }, { property: 'og:title', content: `${title} | Fancar Fiat` }, { property: 'og:description', content: description }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }, ...(image?.startsWith('https://') ? [{ property: 'og:image', content: image }, { name: 'twitter:image', content: image }] : [])] };
 }
+export function localImage(url: string) { return url.replace(/^\/__l5e\/assets-v1\/[^/]+\//, '/images/veiculos/'); }
