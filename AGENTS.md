@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## App architecture
+- Use TanStack Start file routes and TypeScript for the Fancar web app, because this is the supported deployment stack.
+- Keep the vehicle catalog and branches in Lovable Cloud with public read-only RLS; catalog content is data, not a hard-coded model list.
+- Keep public catalog reads in server functions and query-backed loaders; never use privileged clients for public reads.

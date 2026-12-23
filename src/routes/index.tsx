@@ -1,23 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
-});
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { ArrowDown, ArrowUpRight, BadgeCheck, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
+import { Hero } from '@/components/fancar/hero';
+import { VehicleCard } from '@/components/fancar/vehicle-card';
+import { RouteError } from '@/components/fancar/layout';
+import { catalogQuery } from '@/lib/catalog.functions';
+import { pageHead, whatsappUrl } from '@/lib/catalog';
+export const Route=createFileRoute('/')({loader:({context})=>context.queryClient.ensureQueryData(catalogQuery('novo')),head:()=>pageHead('Seu próximo capítulo começa aqui','Conheça a linha Fiat 2027 na Fancar. Fastback, Toro, Cronos e Argo X. Atendimento em Cianorte e Goioerê.'),component:Home,errorComponent:RouteError});
+function Home(){const {data:vehicles}=useSuspenseQuery(catalogQuery('novo'));return <main id="main-content"><Hero vehicles={vehicles}/><div className="trust-strip"><span><BadgeCheck/> A confiança de quem entende de Fiat</span><span><MapPin/> Cianorte e Goioerê</span><span><ShieldCheck/> Grupo Fancar, desde 1993</span><a href="#linha-fiat">Encontre seu próximo Fiat <ArrowDown size={15}/></a></div><section className="page-container home-catalog" id="linha-fiat"><div className="section-heading"><div><span className="eyebrow">FEITOS PARA A SUA PRÓXIMA HISTÓRIA</span><h2>O seu novo Fiat está aqui.</h2><p>Descubra a linha 2027. Escolha o seu caminho.</p></div><Link className="text-link" to="/novos">Explore todos os modelos <ArrowUpRight size={18}/></Link></div><div className="vehicle-grid">{vehicles.slice(0,4).map(v=><VehicleCard key={v.id} vehicle={v}/>)}</div><p className="catalog-disclaimer">Catálogo de modelos. A disponibilidade de unidades, versões e condições comerciais é sob consulta.</p></section><section className="brand-story page-container"><div className="story-visual"><span className="story-line"/><span className="story-year">1993<span>O INÍCIO DE MUITAS HISTÓRIAS.</span></span><span className="story-word">fancar.</span><div className="story-location"><MapPin size={18}/> PARANÁ · MATO GROSSO</div></div><div className="story-copy"><span className="eyebrow">ESTRADAS QUE NOS CONECTAM</span><h2>A sua história.<br/>A nossa tradição.</h2><p>Desde 1993, o Grupo Fancar conecta pessoas a novas possibilidades. Em Cianorte e Goioerê, nossa história continua com você e o seu próximo Fiat.</p><Link className="text-link" to="/sobre">Conheça a Fancar <ArrowUpRight size={18}/></Link></div></section><section className="contact-banner page-container"><div><span className="eyebrow">VAMOS ENCONTRAR O SEU PRÓXIMO FIAT?</span><h2>Seu próximo capítulo começa com uma conversa.</h2></div><a className="button light" href={whatsappUrl()} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/> Fale com a Fancar <ArrowUpRight size={18}/></a></section></main>;}

@@ -1,0 +1,8 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { CatalogView } from '@/components/fancar/catalog-view';
+import { RouteError } from '@/components/fancar/layout';
+import { catalogQuery } from '@/lib/catalog.functions';
+import { pageHead, type CatalogFilters } from '@/lib/catalog';
+export const Route=createFileRoute('/novos')({validateSearch:(search:Record<string,unknown>):CatalogFilters=>({...(typeof search['q']==='string'?{q:search['q'].slice(0,100)}:{}),...(typeof search['model']==='string'?{model:search['model']} :{}),...(typeof search['year']==='string'?{year:search['year']} :{}),...(typeof search['maxPrice']==='string'?{maxPrice:search['maxPrice']} :{})}),loader:({context})=>context.queryClient.ensureQueryData(catalogQuery('novo')),head:()=>pageHead('Veículos novos','Explore os veículos novos Fiat 2027 na Fancar. Consulte versões, preços e disponibilidade com a nossa equipe.'),component:NewVehicles,errorComponent:RouteError});
+function NewVehicles(){const {data}=useSuspenseQuery(catalogQuery('novo'));const filters=Route.useSearch(),navigate=Route.useNavigate();return <main id="main-content" className="page-container catalog-page"><span className="eyebrow">FIAT · LINHA 2027</span><h1>Um novo Fiat.<br/>Infinitas possibilidades.</h1><p className="page-intro">Encontre o modelo que combina com a sua próxima história.</p><CatalogView vehicles={data} filters={filters} onChange={next=>{void navigate({to:'.',search:next,replace:true,resetScroll:false});}}/><p className="catalog-disclaimer">Fotos oficiais ilustrativas. Preços, versões, equipamentos e estoque: confirme diretamente com a Fancar.</p></main>;}
