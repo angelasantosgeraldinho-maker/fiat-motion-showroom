@@ -1,0 +1,73 @@
+name: Migrar imagens
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/migrar-imagens.yml']
+permissions:
+  contents: write
+jobs:
+  migrar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Baixar e integrar as imagens
+        run: |
+          cat > /tmp/migrar-imagens.mjs <<'FIM'
+          // Rode na raiz do projeto: node migrar-imagens.mjs
+          // Baixa as imagens do Lovable para public/images/veiculos e aponta o site para elas.
+          import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
+
+          const BASE = process.env.BASE_URL ?? 'https://fiat-motion-showroom.lovable.app';
+          const DEST = 'public/images/veiculos';
+
+          // 1. Baixa e confere tudo antes de alterar qualquer arquivo
+          const imagens = [];
+          for (const nome of (await readdir('src/assets')).filter((n) => n.endsWith('.asset.json'))) {
+            const meta = JSON.parse(await readFile(`src/assets/${nome}`, 'utf8'));
+            const res = await fetch(BASE + meta.url);
+            if (!res.ok) throw new Error(`${meta.original_filename}: HTTP ${res.status}`);
+            const dados = Buffer.from(await res.arrayBuffer());
+            if (dados.length !== meta.size)
+              throw new Error(`${meta.original_filename}: veio com ${dados.length} bytes, esperado ${meta.size}`);
+            imagens.push([meta.original_filename, dados]);
+          }
+          await mkdir(DEST, { recursive: true });
+          for (const [nome, dados] of imagens) await writeFile(`${DEST}/${nome}`, dados);
+
+          // 2. Converte os caminhos antigos (inclusive os vindos do banco) para os locais
+          const editar = async (arquivo, fn) => {
+            const antes = await readFile(arquivo, 'utf8');
+            await writeFile(arquivo, fn(antes));
+          };
+          await editar('src/lib/catalog.ts', (t) =>
+            t.includes('function localImage') ? t : `${t.trimEnd()}
+          export function localImage(url: string) { return url.replace(/^\\/__l5e\\/assets-v1\\/[^/]+\\//, '/images/veiculos/'); }
+          `);
+          for (const arquivo of [
+            'src/components/fancar/hero.tsx',
+            'src/components/fancar/vehicle-card.tsx',
+            'src/routes/veiculos.$slug.tsx',
+          ]) {
+            await editar(arquivo, (t) =>
+              t.includes('localImage(')
+                ? t
+                : `import { localImage } from '@/lib/catalog';\n` +
+                  t.replace(/src=\{(v|vehicle)\.image_url\}/g, 'src={localImage($1.image_url)}'));
+          }
+          console.log(`${imagens.length} imagens salvas em ${DEST} e código atualizado.`);
+          FIM
+          node /tmp/migrar-imagens.mjs
+      - name: Testar e compilar
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm test
+          npm run build
+      - name: Salvar no repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/images src/lib/catalog.ts src/components/fancar/hero.tsx src/components/fancar/vehicle-card.tsx 'src/routes/veiculos.$slug.tsx'
+          git diff --cached --quiet || (git commit -m "Imagens locais, sem depender do Lovable" && git push)
